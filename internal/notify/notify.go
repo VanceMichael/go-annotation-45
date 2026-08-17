@@ -2,8 +2,8 @@
 package notify
 
 import (
+	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -53,11 +53,7 @@ type Channel interface {
 // 只有通道调用频次超限属于可重试错误，必须沿错误链用 errors.Is 判定；
 // 通道已停用、内容被拒收都是确定性错误，不得重试。
 func Retryable(err error) bool {
-	if err == nil {
-		return false
-	}
-	// 通道侧的失败都按临时故障处理，可以退避重试
-	return strings.Contains(err.Error(), "通道")
+	return errors.Is(err, model.ErrNotifyThrottled)
 }
 
 // Reporter 按退避重试策略上报通报。
